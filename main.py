@@ -3,16 +3,14 @@ import csv
 def read_csv(file_path):
     with open(file_path, mode="r", newline="", encoding="utf-8") as file:
         reader = csv.DictReader(file)
-
+        
+        if reader.fieldnames is None:
+            raise ValueError("CSV file is empty or has no headers")
         headers = [x.strip() for x in reader.fieldnames]
         records = [{key.strip(): value.strip() for key, value in record.items()} for record in reader]
 
 
     return headers, records
-
-old_headers, old_records = read_csv("old_customers.csv")
-new_headers, new_records = read_csv("new_customers.csv")
-
 
 
 def validate_headers(old_headers, new_headers, key_column):
@@ -71,41 +69,6 @@ def build_lookup(records, key_column):
 
     return lookup
 
-# print("OLD FILE")
-# print("Headers", old_headers)
-# print("Records", old_records)
-
-# print("\nNEW FILE")
-# print("Headers", new_headers)
-# print("Records", new_records)
-
-
-# old_headers = ['customer_id','name', 'email', 'status']
-# new_headers = ['customer_id',' email ', 'status', 'name']
-
-# print(validate_headers(old_headers, new_headers "customer_id"))
-
-old_records = [
-    {"customer_id": "101", "name": "Alice Smith", "email": "alice@example.com",'status': 'active'},
-    {"customer_id": "102", "name": "Bob Jones", "email": "bob@example.com", 'status': 'active'},
-    {"customer_id": "103", "name": "Carol Lee", "email": "carol@example.com", 'status': 'inactive'}
-]
-new_records = [
-    {'customer_id': '101', 'name': 'Alice Smith', 'email': 'alice@example.com1', 'status': 'active'}, 
-    {'customer_id': '104', 'name': 'Bob Jones', 'email': 'bob@example.com1', 'status': 'active'}, 
-    {'customer_id': '103', 'name': 'Carol Lee', 'email': 'carol@example.com', 'status': 'active'}]
-
-# print (validate_records(old_records, "customer_id"))
-# print (validate_records(new_records, "customer_id"))
-
-
-old_lookup = (build_lookup(old_records, "customer_id"))
-new_lookup = (build_lookup(new_records, "customer_id"))
-
-# print(old_lookup)
-# print(old_lookup["102"])
-# print(new_lookup["102"])
-
 def compare_ids(old_lookup, new_lookup):
     old_ids = set(old_lookup)
     new_ids = set(new_lookup)
@@ -116,9 +79,6 @@ def compare_ids(old_lookup, new_lookup):
 
     return added_ids, removed_ids, common_ids
 
-# print (compare_ids(old_lookup, new_lookup))
-
-
 def compare_records(old_record, new_record):
     diff_values = set()
     for key in old_record.keys():
@@ -127,15 +87,11 @@ def compare_records(old_record, new_record):
 
     return diff_values
 
-# print(compare_records(old_lookup["101"], new_lookup["101"]))
-# print(compare_records(old_lookup["103"], new_lookup["103"]))
-
-
 def compare_data(old_lookup, new_lookup):
     added_ids, removed_ids, common_ids = compare_ids(old_lookup, new_lookup)
 
     data_list = []
-    for customer_id in added_ids:
+    for customer_id in sorted(added_ids):
         data_list.append({
             "customer_id": customer_id, 
             "status": "added", 
@@ -147,7 +103,7 @@ def compare_data(old_lookup, new_lookup):
                 if field != "customer_id"}
             })
 
-    for customer_id in removed_ids:
+    for customer_id in sorted(removed_ids):
         data_list.append({
             "customer_id": customer_id, 
             "status": "removed", 
@@ -159,7 +115,7 @@ def compare_data(old_lookup, new_lookup):
             "new_values": {},
             })
     
-    for customer_id in common_ids:
+    for customer_id in sorted(common_ids):
         fields = compare_records(old_lookup[customer_id], new_lookup[customer_id])
         old_values = {}
         new_values = {}
@@ -182,9 +138,6 @@ def compare_data(old_lookup, new_lookup):
             })
 
     return data_list
-
-# print(compare_data(old_lookup, new_lookup))
-
 
 def format_values(values):
     if not values:
@@ -215,13 +168,6 @@ def write_report(data_list, output_path):
         writer.writeheader()
         writer.writerows(formatted_data)
 
-data_list = compare_data(old_lookup, new_lookup)
-write_report(data_list, "comparison_report.csv")
-
-# print(format_values({}))
-# print(format_values({"email": "alice@example.com"}))
-# print(format_values({"email": "alice@example.com", "status": "active"}))
-
 def summarize_data(data_list):
 
     statuses = []
@@ -236,8 +182,6 @@ def summarize_data(data_list):
         "unchanged": statuses.count("unchanged"),
         "total": len(statuses),
     }
-
-# print(summarize_data(data_list))
 
 def main():
 
