@@ -1,0 +1,4 @@
+customer_id,name,email,status
+101,Alice Smith,alice@example.com,active
+102,Bob Jones,bob.jones@example.com,active
+104,David King,david@example.com,active
